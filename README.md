@@ -48,6 +48,10 @@ from froala_editor import DjangoAdapter, FlaskAdapter, PyramidAdapter
 # Or make a custom adapter for your framework.
 ```
 
+## Releasing
+
+How to build the package and publish it to PyPI is in [RELEASING.md](https://github.com/froala/wysiwyg-editor-python-sdk/blob/master/RELEASING.md).
+
 ## Documentation
 
  * [Official documentation](https://www.froala.com/wysiwyg-editor/docs/sdks/python)

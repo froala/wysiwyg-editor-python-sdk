@@ -1,0 +1,92 @@
+name: Publish to PyPI – Python SDK
+
+# Builds the package and checks it on every pull request. Uploads only when
+# started by hand from the Actions tab, to TestPyPI or PyPI. Nothing here runs
+# on a merge or a GitHub release, so a release is never published by accident.
+
+on:
+  pull_request:
+    paths:
+      - 'pyproject.toml'
+      - 'froala_editor/**'
+      - 'README.md'
+      - 'LICENSE'
+      - 'bower.json'
+      - '.github/workflows/publish-pypi.yml'
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: 'Where to upload'
+        type: choice
+        options:
+          - testpypi
+          - pypi
+        default: testpypi
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Check pyproject.toml and bower.json versions match
+        run: |
+          PKG_VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          BOWER_VERSION=$(jq -r '.version' bower.json)
+          echo "pyproject.toml: $PKG_VERSION, bower.json: $BOWER_VERSION"
+          if [ "$PKG_VERSION" != "$BOWER_VERSION" ]; then
+            echo "Version mismatch between pyproject.toml and bower.json"
+            exit 1
+          fi
+
+      - name: Build
+        run: |
+          python -m pip install --upgrade build twine
+          python -m build
+
+      - name: Check
+        run: python -m twine check --strict dist/*
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  upload:
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.repository }}
+    steps:
+      - name: Download build output
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Upload
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ inputs.repository == 'pypi' && secrets.PYPI_API_TOKEN || secrets.TEST_PYPI_API_TOKEN }}
+        run: |
+          python -m pip install --upgrade twine
+          if [ "${{ inputs.repository }}" = "pypi" ]; then
+            python -m twine upload dist/*
+          else
+            python -m twine upload --repository-url https://test.pypi.org/legacy/ dist/*
+          fi
