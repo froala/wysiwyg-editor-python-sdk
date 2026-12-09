@@ -1,4 +1,4 @@
-FROM python:2
+FROM python:3.15-slim
 
 LABEL maintainer="froala_git_travis_bot@idera.com"
 
@@ -6,23 +6,31 @@ ARG PackageName
 ARG PackageVersion
 ARG NexusUser
 ARG NexusPassword
-RUN apt update -y && \
-    apt install -y npm nodejs jq unzip curl wget
+
+# Node and npm (for bower) come from the official Node image, not Debian's
+# npm package, which pulls in a few hundred extra packages.
+COPY --from=node:22-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:22-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
+
+# libmagickwand-dev is the ImageMagick library Wand loads; git is for bower.
+RUN apt-get update -y && \
+    apt-get install -y --no-install-recommends -o Acquire::Retries=5 \
+        git jq unzip curl wget libmagickwand-dev && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /usr/src/app
 COPY . .
 
 RUN wget --no-check-certificate --user ${NexusUser}  --password ${NexusPassword} https://nexus.tools.froala-infra.com/repository/Froala-npm/${PackageName}/-/${PackageName}-${PackageVersion}.tgz
 
-RUN pip install django
-RUN pip install wand
+# Installs the SDK from pyproject.toml (with Wand), and Django for the example.
+RUN pip install --no-cache-dir . django
 RUN npm install -g bower
-RUN bower install
+RUN bower install --allow-root
 
 RUN rm -rf bower_components/froala-wysiwyg-editor/
 
-
-#RUN wget --no-check-certificate --user ${NexusUser}  --password ${NexusPassword} https://nexus.tools.froala-infra.com/repository/Froala-npm/${PackageName}/-/${PackageName}-${PackageVersion}.tgz
 RUN tar -xvf ${PackageName}-${PackageVersion}.tgz
 
 RUN mv package/ bower_components/froala-wysiwyg-editor/
@@ -30,5 +38,4 @@ RUN rm -rf ${PackageName}-${PackageVersion}.tgz
 ENV HOST=0.0.0.0
 EXPOSE 8000
 WORKDIR django_examples/
-ENTRYPOINT python manage.py runserver 0.0.0.0:8000
-
+ENTRYPOINT ["python", "manage.py", "runserver", "0.0.0.0:8000"]
