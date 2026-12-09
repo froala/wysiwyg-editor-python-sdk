@@ -180,3 +180,8 @@ def amazon_hash():
     except Exception:
         response = {'error': str(sys.exc_info()[1])}
     return jsonify(**response)
+
+
+if __name__ == '__main__':
+    # Run as `python server.py` so the SDK saves uploads next to this file.
+    app.run(port=5000)
