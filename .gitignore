@@ -5,3 +5,8 @@ flask_examples/public/
 pyramid_examples/public/
 **/.DS_STORE
 **/*.pyc
+# Python packaging output
+build/
+dist/
+*.egg-info/
+__pycache__/

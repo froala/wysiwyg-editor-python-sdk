@@ -81,13 +81,16 @@ jobs:
           jq ".dependencies[\"froala-wysiwyg-editor\"] = \"^$VERSION\"" bower.json > tmp.json
           mv tmp.json bower.json
 
+          sed -i "s/^version = \".*\"/version = \"$VERSION\"/" pyproject.toml
+          grep -q "^version = \"$VERSION\"$" pyproject.toml
+
 
       - name: Commit & push
         run: |
           git config user.name "froala-travis-bot"
           git config user.email "froala_git_travis_bot@idera.com"
 
-          git add bower.json
+          git add bower.json pyproject.toml
           git commit -m "chore: release Python SDK v${VERSION}" || echo "Nothing to commit"
 
           git push origin "$BRANCH"

@@ -53,7 +53,8 @@ class S3(object):
         accessKeyId = config['accessKey']
         secret = config['secretKey']
 
-        dateString = datetime.datetime.utcnow().strftime("%Y%m%d")  # Ymd format.
+        now = datetime.datetime.now(datetime.timezone.utc)
+        dateString = now.strftime("%Y%m%d")  # Ymd format.
 
         credential = '/'.join([accessKeyId, dateString, region, 's3/aws4_request'])
         xAmzDate = dateString + 'T000000Z'
@@ -61,7 +62,7 @@ class S3(object):
         # Build policy.
         policy = {
             # 5 minutes into the future
-            'expiration': (datetime.datetime.utcnow() + datetime.timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+            'expiration': (now + datetime.timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
             'conditions': [
                 {'bucket': bucket},
                 {'acl': acl},
@@ -74,11 +75,7 @@ class S3(object):
                 ['starts-with', '$Content-Type', '']  # Accept all files.
             ],
         }
-        # python 2-3 compatible:
-        try:
-            policyBase64 = base64.b64encode(json.dumps(policy).encode()).decode('utf-8')  # v3
-        except Exception:
-            policyBase64 = base64.b64encode(json.dumps(policy))  # v2
+        policyBase64 = base64.b64encode(json.dumps(policy).encode()).decode('utf-8')
 
         # Generate signature.
         dateKey = Utils.hmac('AWS4' + secret, dateString)

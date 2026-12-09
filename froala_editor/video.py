@@ -40,11 +40,7 @@ class Video(object):
 
         # Generate new random name.
 
-        # python 2-3 compatible:
-        try:
-            sha1 = hashlib.sha1(str(time.time()).encode('utf-8')).hexdigest() #  v3
-        except Exception:
-            sha1 = hashlib.sha1(str(time.time())).hexdigest() # v2
+        sha1 = hashlib.sha1(str(time.time()).encode('utf-8')).hexdigest()
         routeFilename = fileRoute + sha1 + extension
 
         fullNamePath = Utils.getServerPath() +  routeFilename

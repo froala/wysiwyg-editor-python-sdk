@@ -2,7 +2,7 @@ import os
 import sys
 import json
 
-from django.shortcuts import render_to_response
+from django.shortcuts import render
 from django.conf import settings
 from django.http import HttpResponse
 from django.conf import settings
@@ -17,7 +17,7 @@ from froala_editor import DjangoAdapter
 
 
 def index(request):
-    return render_to_response(os.path.join(settings.STATIC_DIR, 'common/index.html'))
+    return render(request, 'common/index.html')
 
 
 def upload_file(request):
